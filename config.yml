@@ -25,12 +25,27 @@ jobs:
             if s.count(old)!=1: raise SystemExit("Unexpected Cargo.toml")
             p.write_text(s.replace(old,new))
             print("Duo iOS build:",new)' 'crate-type = ["staticlib", "cdylib", "rlib"]' 'crate-type = ["staticlib", "rlib"]'
+            python3 -c 'from pathlib import Path
+            def change(file, old, new):
+                path = Path("duo-build") / file
+                s = path.read_text()
+                if s.count(old) != 1: raise SystemExit(f"Unexpected source: {path}")
+                path.write_text(s.replace(old, new))
+                print("Duo V3:", path)
+            change("scripts/duo-ci.sh", "export RUSTUP_TOOLCHAIN=stable", """export RUSTUP_TOOLCHAIN=stable
+            rustup component add llvm-tools --toolchain stable
+            host=$(rustup run stable rustc -vV | awk '"'"'/^host:/ {print $2}'"'"')
+            llvm_bin=$(rustup run stable rustc --print sysroot)/lib/rustlib/$host/bin
+            export PATH="$llvm_bin:$PATH"
+            "$llvm_bin/llvm-objcopy" --version""")
+            change("src-tauri/plugins/account-session/ios/Sources/AccountSessionPlugin.swift", '"'"'@_cdecl("init_plugin_account_session")\nfunc initPlugin() -> Plugin {'"'"', '"'"'@_cdecl("init_plugin_account_session")\npublic func initPlugin() -> Plugin {'"'"')
+            '
             mkdir -p artifacts
             if (cd duo-build && bash scripts/duo-ci.sh) 2>&1 | tee "$PWD/duo-build.log"; then
               cp duo-build/artifacts/*.ipa duo-build/artifacts/SHA256SUMS.txt artifacts/
             else
               rc=$?
-              grep -Ei -A 8 '(^error|: error:|ld: |undefined symbols|duplicate symbol|fatal error|clang: error)' duo-build.log | cut -c1-500 > artifacts/link-errors.txt || true
+              grep -Ei -A 8 '(llvm-objcopy|swift-rs:|_init_plugin_account_session|^error|: error:|ld: |undefined symbols|duplicate symbol|fatal error|clang: error)' duo-build.log | cut -c1-500 > artifacts/link-errors.txt || true
               tail -n 60 duo-build.log | cut -c1-500 >> artifacts/link-errors.txt
               exit "$rc"
             fi
