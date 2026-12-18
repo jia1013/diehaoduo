@@ -17,17 +17,14 @@ jobs:
             echo "e06f8dbe3018412dc7f7b4f36b3d8b6e3d46c9d999b5673acf623e2481da4129  duo-source.tar.gz" | shasum -a 256 -c -
             mkdir duo-build
             tar -xzf duo-source.tar.gz -C duo-build
-            python3 - <<'PY'
-            from pathlib import Path
-            p = Path('duo-build/src-tauri/Cargo.toml')
-            s = p.read_text()
-            old = 'crate-type = ["staticlib", "cdylib", "rlib"]'
-            new = 'crate-type = ["staticlib", "rlib"]'
-            if s.count(old) != 1:
-                raise SystemExit('Unexpected Cargo.toml, expected Duo v0.9.4')
-            p.write_text(s.replace(old, new))
-            print('Duo iOS build:', new)
-            PY
+            python3 -c 'import pathlib,sys
+            p=pathlib.Path("duo-build/src-tauri/Cargo.toml")
+            s=p.read_text()
+            old=sys.argv[1]
+            new=sys.argv[2]
+            if s.count(old)!=1: raise SystemExit("Unexpected Cargo.toml")
+            p.write_text(s.replace(old,new))
+            print("Duo iOS build:",new)' 'crate-type = ["staticlib", "cdylib", "rlib"]' 'crate-type = ["staticlib", "rlib"]'
             mkdir -p artifacts
             if (cd duo-build && bash scripts/duo-ci.sh) 2>&1 | tee "$PWD/duo-build.log"; then
               cp duo-build/artifacts/*.ipa duo-build/artifacts/SHA256SUMS.txt artifacts/
