@@ -1,0 +1,27 @@
+version: 2.1
+jobs:
+  duo-ipa:
+    macos:
+      xcode: "27.3"
+    resource_class: m4pro.medium
+    environment:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      CI: "true"
+    steps:
+      - checkout
+      - run:
+          name: Build and check unsigned arm64 IPA
+          no_output_timeout: 40m
+          command: |
+            set -euo pipefail
+            echo "e06f8dbe3018412dc7f7b4f36b3d8b6e3d46c9d999b5673acf623e2481da4129  duo-source.tar.gz" | shasum -a 256 -c -
+            mkdir duo-build
+            tar -xzf duo-source.tar.gz -C duo-build
+            (cd duo-build && bash scripts/duo-ci.sh)
+            mv duo-build/artifacts artifacts
+      - store_artifacts:
+          path: artifacts
+          destination: Duo
+workflows:
+  diehao-duo:
+    jobs: [duo-ipa]
