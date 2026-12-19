@@ -59,6 +59,85 @@ jobs:
             if s.count(old)!=1: raise SystemExit("Missing dock handler")
             p.write_text(s.replace(old,new))
             print("Duo V5 live switching enabled")'
+            python3 -c 'from pathlib import Path
+            src=Path('"'"'duo-build/src'"'"')
+            def swap(a,b):
+             global text
+             if text.count(a)!=1:raise ValueError((a,text.count(a)))
+             text=text.replace(a,b)
+            f=src/'"'"'liquid_glass.ts'"'"';text=f.read_text()
+            swap('"'"'const isDock = key === "mobile-bottom-nav" &&'"'"', '"'"'const isFilter = key === "mobile-filter-pills" && document.documentElement.dataset.platform === "ios";\n  const isDock = (isFilter || key === "mobile-bottom-nav") &&'"'"')
+            swap("const live = () => document.querySelector<HTMLElement>('"'"'.wx-mobile nav.mobile-bottom-nav'"'"');", "const live = () => document.querySelector<HTMLElement>(isFilter ? '"'"'.wx-mobile .wx-chat-filter-bar.is-mobile'"'"' : '"'"'.wx-mobile nav.mobile-bottom-nav'"'"');")
+            swap("!click.target.closest('"'"'.mobile-bottom-nav'"'"')", "!click.target.closest(isFilter ? '"'"'.wx-chat-filter-bar'"'"' : '"'"'.mobile-bottom-nav'"'"')")
+            swap('"'"'const observer = key === "mobile-bottom-nav" && document.documentElement.dataset.platform === "ios"'"'"','"'"'const observer = isDock'"'"')
+            swap('"'"'      const id = down.pointerId;'"'"', '"'"''"'"''"'"'      if (isFilter && !(down.target as Element).closest(opts.itemSelector)) return;
+                  const id = down.pointerId;'"'"''"'"''"'"')
+            swap('"'"'    const rect = container.getBoundingClientRect();'"'"','"'"''"'"''"'"'    if (isFilter) {
+                  const reveal = () => {
+                    if (!container.isConnected) return;
+                    const active = container.querySelector<HTMLElement>(opts.activeSelector);
+                    if (!active) return;
+                    const b=container.getBoundingClientRect(), a=active.getBoundingClientRect();
+                    if (a.left < b.left+4) container.scrollLeft += a.left-b.left-5;
+                    else if (a.right > b.right-4) container.scrollLeft += a.right-b.right+5;
+                  };
+                  requestAnimationFrame(reveal);
+                }
+                const rect = container.getBoundingClientRect();'"'"''"'"''"'"')
+            f.write_text(text)
+            f=src/'"'"'main.ts'"'"';text=f.read_text()
+            swap('"'"'    const targetAccount = state.accounts.find(\n      (a) => a.providerId === targetPid && a.uuid === uuid\n    );\n    const alreadyWarm'"'"', '"'"''"'"''"'"'    let targetAccount = state.accounts.find(
+                  (a) => a.providerId === targetPid && a.uuid === uuid
+                );
+                if (state.platform === "ios" && (targetPid === "muse" || targetPid === "hark") &&
+                    targetAccount?.authState === "authenticated" && !targetAccount.lightweightChat && !forceWeb) {
+                  const changed = await callCommand("set_account_lightweight_chat", {providerId:targetPid,uuid,enabled:true});
+                  if (!changed) return;
+                  targetAccount = snapshot?.accounts.find(a => a.providerId === targetPid && a.uuid === uuid);
+                }
+                const alreadyWarm'"'"''"'"''"'"')
+            swap('"'"'const openAccountSession = async (targetPid: ProviderId, uuid: string) => {'"'"','"'"'const openAccountSession = async (targetPid: ProviderId, uuid: string, forceWeb = false) => {'"'"')
+            swap('"'"'      await openAccountSession(targetPid, uuid);'"'"','"'"''"'"''"'"'      const web = Boolean((ev.target as HTMLElement | null)?.closest("[data-duo-web]"));
+                  if (web && state.platform === "ios" && state.accounts.some(a=>a.uuid===uuid && a.providerId===targetPid && a.lightweightChat)) {
+                    const active = state.activeAccount?.uuid===uuid && state.activeAccount?.providerId===targetPid;
+                    const ok=await callCommand("set_account_lightweight_chat", {providerId:targetPid,uuid,enabled:false});
+                    if (!ok || active) return;
+                  }
+                  await openAccountSession(targetPid, uuid, web);'"'"''"'"''"'"')
+            pos=text.index('"'"'    const lightweight = usesNativeDirectStage(acc);'"'"',text.index('"'"'function renderMobileMessagesTab'"'"'))
+            text=text[:pos]+'"'"''"'"''"'"'    const duoDirect = state.platform === "ios" && acc.authState === "authenticated" && (acc.providerId === "muse" || acc.providerId === "hark");
+            '"'"''"'"''"'"'+text[pos:]
+            pos=text.index('"'"'    let preview = lightweight ?'"'"',pos);text=text[:pos]+text[pos:].replace('"'"'    let preview = lightweight ?'"'"', '"'"'    let preview = duoDirect ? t("打开对话") : lightweight ?'"'"',1)
+            pos=text.index('"'"'<span class="wx-brand-tag ${lightweight'"'"',pos);end=text.index('"'"'</span>'"'"',pos)+7
+            text=text[:pos]+'"'"''"'"''"'"'${duoDirect ? `<span class="duo-service">${escapeHtml(localizeProviderShortName(prov))}</span><button type="button" data-duo-web class="duo-web" aria-label="打开原网页">网页 ↗</button>` : `'"'"''"'"''"'"'+text[pos:end]+'"'"''"'"''"'"'`}'"'"''"'"''"'"'+text[end:]
+            swap('"'"'  const headerHtml =\n    !isMobile && !cfg.isModal'"'"','"'"''"'"''"'"'  const duo = state.platform === "ios" && cfg.isModal;
+              const headerHtml = duo ? `
+                  <header class="duo-head">
+                    <button id="modal-cancel-btn" type="button" aria-label="返回" class="duo-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+                    <div class="duo-avatar">${cfg.avatarHtml}</div>
+                    <div class="duo-identity"><strong>${escapeHtml(cfg.displayName)}</strong><small>${cfg.presenceDotHtml ?? ""}${escapeHtml(state.providers.find(p=>p.id===cfg.providerId)?.name ?? cfg.providerId)}</small></div>
+                    ${cfg.canSwitchWebView ? `<button type="button" id="direct-switch-webview-btn" ${cueStageBusy ? "disabled" : ""}>网页 ↗</button>` : ""}
+                    <button id="direct-search-toggle-btn" aria-label="搜索对话" type="button">${ICON_SEARCH}</button>
+                    <details class="duo-options"><summary aria-label="更多操作">•••</summary><section>
+                    <button id="cue-direct-new-topic-btn" type="button" ${!canNewTopic || cueStageBusy ? "disabled" : ""}>${tHtml("新对话")}</button>
+                    ${hasTopics ? `<button id="direct-topics-toggle-btn" type="button">${tHtml("历史话题")}</button>` : ""}
+                    ${cfg.extraHeaderActionsHtml}${cfg.logoutBtnHtml ?? ""}${cfg.quotaPillHtml ?? cfg.subHtml ?? ""}</section></details>
+                  </header>
+                  ${directTopicsOpen ? `<div class="direct-topics-wrap duo-history">${topicsPopoverHtml}</div>` : ""}
+                  ${cfg.limitBannerHtml ?? ""}` :
+                !isMobile && !cfg.isModal'"'"''"'"''"'"')
+            swap('"'"'${renderHistory(page)}${msgsHtml}</div>\n      <div class="group-composer cue-direct-composer">'"'"','"'"''"'"''"'"'${renderHistory(page)}${duo && !allMessages.length ? `<div class="duo-welcome"><div class="duo-avatar">${cfg.avatarHtml}</div><strong>${escapeHtml(cfg.displayName)}</strong><span>${cfg.canSwitchWebView ? "在这里开始对话，原站记录和任务可在「网页」查看" : "发送第一条消息开始对话"}</span></div>` : msgsHtml}</div>
+                  <div class="group-composer cue-direct-composer">'"'"''"'"''"'"')
+            swap('"'"'          <button id="direct-template-btn"'"'"','"'"''"'"''"'"'          ${duo ? `<details class="duo-tools"><summary aria-label="模板与笔记">•••</summary><section>` : ""}
+                      <button id="direct-template-btn"'"'"''"'"''"'"')
+            swap('"'"'${ICON_NOTEBOOK_SM}</button>\n          <div class="composer-input-box">'"'"','"'"''"'"''"'"'${ICON_NOTEBOOK_SM}</button>
+                      ${duo ? `</section></details>` : ""}
+                      <div class="composer-input-box">'"'"''"'"''"'"')
+            f.write_text(text)
+
+            f=src/"styles.css"
+            f.write_text(f.read_text()+'"'"'\n/* Duo 6 — one reading column, permanent selection independent of lens */\n:root[data-platform=ios] .wx-mobile {\n --d-paper:#f3f6fb;--d-panel:#ffffffed;--d-ink:#13233e;--d-dim:#53627b;--d-rule:#23365520;--d-blue:#175ecc;\n .wx-chat-filter-bar.is-mobile {display:flex;gap:3px;isolation:isolate;align-items:center;border-radius:25px;padding:4px;min-height:49px;touch-action:pan-y;user-select:none;-webkit-user-select:none}\n .wx-chat-filter-bar.is-mobile:has(.wx-chat-filter-pill:nth-child(8)){touch-action:pan-x}\n .wx-chat-filter-bar.is-mobile .wx-chat-filter-pill {flex:1 0 auto;min-width:43px;padding:0 7px;height:39px;border-radius:21px;font-size:13px;color:var(--d-dim)}\n .wx-chat-filter-bar.is-mobile .wx-chat-filter-pill[aria-selected=true],.cue-agent-pill-wrap.active .cue-agent-pill-btn,.group-target-chip.active,[data-dash-provider].active {background:linear-gradient(155deg,#3486fe,#195bdc 70%,#3059cf) !important;color:#fff !important;box-shadow:inset 0 1px 1px #ffffff87,inset 0 -1px 2px #a0e8ff73,0 2px 6px #1557c343;font-weight:700}\n .wx-chat-filter-bar.is-mobile .wx-chat-filter-config-btn {flex:0 0 38px;height:38px;border-radius:50%;margin:0}\n .wx-chat-filter-bar.is-mobile .lg-lens-layer {inset:-1px;z-index:2;mix-blend-mode:screen}\n .wx-chat-filter-bar.is-mobile .lg-lens {border-radius:21px;background:linear-gradient(#ffffff47,transparent 48%,#5dc4ff1f);border:1px solid #ccfaff77;box-shadow:inset 0 1px 3px #fff6}\n .duo-web {color:var(--d-blue);font:600 12px system-ui;min-height:40px;padding:0 9px;background:transparent;border:0;white-space:nowrap}\n .duo-service {color:var(--d-dim);font-size:12px;margin-left:auto}\n .direct-fullscreen-overlay .cue-direct-modal {background:var(--d-paper);color:var(--d-ink);display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;align-items:stretch;isolation:isolate}\n .duo-head {display:flex;position:relative;flex:none;align-items:center;gap:6px;background:var(--d-panel);border-bottom:1px solid var(--d-rule);padding:max(10px,calc(env(safe-area-inset-top) + 5px)) calc(env(safe-area-inset-right) + 12px) 9px calc(env(safe-area-inset-left) + 8px);z-index:8}\n .duo-head button,.duo-head summary,.duo-tools summary {display:flex;align-items:center;justify-content:center;min-height:42px;min-width:40px;list-style:none;border-radius:22px;background:none;border:0;color:var(--d-ink);font:600 14px system-ui;padding:0 6px;white-space:nowrap}\n .duo-head summary::-webkit-details-marker,.duo-tools summary::-webkit-details-marker {display:none}\n .duo-head button:active,.duo-head summary:active,.duo-tools summary:active {background:var(--d-rule)}\n .duo-head svg {width:21px;height:21px}\n .duo-head #direct-switch-webview-btn {color:var(--d-blue);font-size:13px}\n .duo-avatar,.duo-avatar>* {width:37px;height:37px;object-fit:cover;display:grid;place-items:center;flex:none;border-radius:50%;overflow:hidden;background:var(--d-rule)}\n .duo-identity {display:grid;flex:1;min-width:0;gap:2px;margin-left:4px}\n .duo-identity strong,.duo-identity small {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:16px}\n .duo-identity small {font-size:12px;color:var(--d-dim);text-transform:capitalize}\n .duo-identity .wx-hdr-presence {display:inline-block;margin-right:5px}\n .duo-options section,.duo-tools section {position:absolute;top:100%;right:10px;padding:10px;background:var(--d-panel);border:1px solid var(--d-rule);border-radius:20px;box-shadow:0 10px 40px #05133036;max-height:48dvh;overflow:auto;min-width:156px;max-width:76vw;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);z-index:10}\n .duo-options section button {width:100%;justify-content:flex-start}\n .duo-history {position:relative;z-index:7;margin-right:16px}\n .duo-history .direct-topics-popover {max-width:calc(100vw - 32px);right:0;left:auto}\n .cue-direct-modal .group-messages {flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;padding:20px max(calc(env(safe-area-inset-right) + 14px),calc((100% - 740px)/2)) 24px max(calc(env(safe-area-inset-left) + 14px),calc((100% - 740px)/2));gap:20px;overscroll-behavior:contain}\n .cue-direct-modal .group-msg {width:100%;max-width:100%;padding:0;gap:9px;align-items:flex-start}\n .cue-direct-modal .group-msg-main,.cue-direct-modal .group-msg-col {max-width:calc(100% - 44px);min-width:0}\n .cue-direct-modal .group-msg .group-bubble {padding:12px 16px;font-size:16px;line-height:1.65;overflow-wrap:anywhere;max-width:100%}\n .cue-direct-modal .group-msg.assistant .group-bubble:not(.has-error):not(.needs-auth) {background:var(--d-panel);box-shadow:0 2px 7px #11264808;border:1px solid var(--d-rule);border-radius:5px 20px 20px;color:var(--d-ink)}\n .cue-direct-modal .group-msg.user .group-bubble {background:#1c64df;color:white;border-radius:20px 5px 20px 20px;box-shadow:none;border:none}\n .duo-welcome {margin:auto;text-align:center;display:grid;gap:12px;justify-items:center;padding:18px;color:var(--d-dim);font-size:14px;line-height:1.55}\n .duo-welcome strong {color:var(--d-ink);font-size:22px}\n .duo-welcome .duo-avatar,.duo-welcome .duo-avatar>* {width:62px;height:62px}\n .direct-fullscreen-overlay .cue-direct-composer {padding:6px;flex:none;width:min(740px,calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));align-self:center;margin:0 0 max(10px,env(safe-area-inset-bottom));border-radius:28px;background:var(--d-panel);border:1px solid var(--d-rule);box-shadow:0 6px 20px #09173213;overflow:visible;position:relative;z-index:5}\n .cue-direct-composer .group-input-row {display:flex;gap:2px;align-items:center;flex-wrap:nowrap;margin:0;overflow:visible}\n .cue-direct-composer .composer-input-box {flex:1;min-width:0;border:none;background:none}\n .cue-direct-composer #cue-direct-input {font-size:16px;color:var(--d-ink);padding:10px 6px;line-height:22px;min-height:42px;max-height:min(128px,28dvh)}\n .cue-direct-composer .group-send-btn {min-height:42px;min-width:56px;border-radius:24px;flex:none;padding:0 13px}\n .cue-direct-composer #cue-direct-send-btn {background:#2169e5;color:white}\n .cue-direct-composer #direct-attach-btn {height:40px;width:40px;font-size:23px;background:var(--d-rule);color:var(--d-ink);border:0;border-radius:50%}\n .duo-tools section {top:auto;bottom:calc(100% + 6px);left:0;right:auto;display:flex;gap:10px;min-width:0}\n}\n:root[data-platform=ios][data-theme=dark] .wx-mobile {--d-paper:#10131b;--d-panel:#1e2431fa;--d-ink:#f2f5ff;--d-rule:#bcd5ff21;--d-dim:#b5bfd1;--d-blue:#88bdff}\n:root[data-platform=ios].ios-kb-open .wx-mobile .direct-fullscreen-overlay .cue-direct-composer {margin-bottom:5px}\n@media(max-width:420px){:root[data-platform=ios] .wx-mobile .wx-chat-filter-bar.is-mobile .wx-chat-filter-pill {padding:0 4px;font-size:12px;min-width:39px} :root[data-platform=ios] .wx-mobile .duo-head {gap:1px}}\n@media(max-width:355px){:root[data-platform=ios] .wx-mobile .duo-head .duo-avatar {display:none}}\n'"'"')
+            print("Duo V6: single column and filters")'
             mkdir -p artifacts
             if (cd duo-build && bash scripts/duo-ci.sh) 2>&1 | tee "$PWD/duo-build.log"; then
               cp duo-build/artifacts/*.ipa duo-build/artifacts/SHA256SUMS.txt artifacts/
